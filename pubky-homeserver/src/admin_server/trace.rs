@@ -5,11 +5,13 @@ use tower_http::trace::{
 };
 use tracing::{Level, Span};
 
+use crate::shared::masked_uri;
+
 pub fn with_trace_layer(router: Router) -> Router {
     router.layer(
         TraceLayer::new_for_http()
             .make_span_with(move |request: &Request| {
-                let uri = request.uri().to_string();
+                let uri = masked_uri(request);
                 tracing::span!(
                     Level::INFO,
                     "request",

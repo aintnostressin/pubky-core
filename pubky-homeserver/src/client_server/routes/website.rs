@@ -3,8 +3,8 @@
 //! `Host: <user-key>` serves `/pub/website/_/` and `Host: <label>.<user-key>`
 //! serves `/pub/website/<label>/`. See `docs/WEBSITES.md`.
 //!
-//! [`resolve`] classifies a request before tracing and rate limiting, so both
-//! see the site file's storage path. [`serve`] answers it after the existing
+//! [`resolve`] classifies a request before rate limiting, so that limits see
+//! the site file's storage path. [`serve`] answers it after the existing
 //! middleware has run.
 
 use axum::{
