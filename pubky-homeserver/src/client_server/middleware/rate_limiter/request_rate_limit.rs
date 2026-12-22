@@ -140,8 +140,9 @@ fn check_request_count_limits(limits: &[LimitTuple], req: &Request<Body>) -> Res
             let retry_after = e.wait_time_from(limit.limiter.clock().now());
             let retry_after_secs = retry_after.as_secs().max(1);
             tracing::debug!(
-                "Rate limit of {} exceeded for {key}: {e}. Retry after {retry_after_secs}s",
+                "Rate limit of {} by {} exceeded: {e}. Retry after {retry_after_secs}s",
                 limit.limit.quota,
+                limit.limit.key,
             );
 
             return Err(

@@ -321,7 +321,7 @@ pub fn create_app(state: AppState) -> std::result::Result<Router, ClientServerBu
     let middleware = ServiceBuilder::new()
         // Request order matters: auth needs CookieManager, and bandwidth limits
         // need AuthSession from authentication. RequestTenant runs outside this
-        // stack so tracing and all of these layers see the resolved target.
+        // stack so all of these layers see the resolved target.
         .layer(CookieManagerLayer::new())
         .layer(request_rate_limit_layer)
         .layer(AuthenticationLayer::new(auth_state.clone()))
@@ -360,9 +360,8 @@ pub fn create_app(state: AppState) -> std::result::Result<Router, ClientServerBu
         // bearer, and the inbox applies its own limits to it.
         .merge(inbox_send);
 
-    // Resolve the target before tracing and authentication. Valid `/storage/...`
-    // requests are therefore logged using their Pubky URL, and website requests
-    // using their site file's (`website::resolve` replaces the tenant).
+    // Resolve the target before rate limits and authentication. For website
+    // requests `website::resolve` replaces the tenant with their site file's.
     let app = with_trace_layer(app)
         .layer(axum_middleware::from_fn_with_state(
             state.clone(),
@@ -392,8 +391,8 @@ pub fn create_app(state: AppState) -> std::result::Result<Router, ClientServerBu
     // allowance on `/dav` is counted separately from its allowance on
     // `/storage`.
     let dav = dav::router(state).layer(middleware);
-    // As above: resolve the target before tracing and rate limiting, and keep
-    // CORS outermost, or leave it to the reverse proxy.
+    // As above: resolve the target before rate limiting, and keep CORS
+    // outermost, or leave it to the reverse proxy.
     let dav_app = with_trace_layer(dav).layer(axum_middleware::from_fn(RequestTenant::resolve_dav));
     let dav_app = if cors_headers {
         dav_endpoint::with_cors(dav_app, dav::ACCESS)

@@ -6,7 +6,7 @@
 
 use axum::{
     extract::{FromRequestParts, Request},
-    http::{request::Parts, StatusCode, Uri},
+    http::{request::Parts, StatusCode},
     middleware::Next,
     response::{IntoResponse, Response},
 };
@@ -38,19 +38,6 @@ impl RequestTenant {
 
     pub fn storage_path(&self) -> Option<&StoragePath> {
         self.storage_path.as_ref()
-    }
-
-    pub fn pubky_url(&self, request_uri: &Uri) -> String {
-        let storage_path = self
-            .storage_path
-            .as_ref()
-            .map_or(request_uri.path(), StoragePath::as_str);
-        let mut pubky_url = format!("pubky://{}{}", self.public_key.z32(), storage_path);
-        if let Some(query) = request_uri.query() {
-            pubky_url.push('?');
-            pubky_url.push_str(query);
-        }
-        pubky_url
     }
 
     fn from_request(req: &Request) -> Result<Option<Self>, String> {
@@ -229,10 +216,6 @@ mod tests {
 
         assert_eq!(tenant.public_key(), &owner);
         assert_eq!(tenant.storage_path().unwrap().as_str(), "/pub/example.txt");
-        assert_eq!(
-            tenant.pubky_url(&format!("{path}?limit=10").parse().unwrap()),
-            format!("pubky://{}/pub/example.txt?limit=10", owner.z32())
-        );
     }
 
     #[test]
